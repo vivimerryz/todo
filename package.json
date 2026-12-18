@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "bun --env-file=.env.local --watch server.ts",
     "start": "bun --env-file=.env.local server.ts",
+    "build": "node build.mjs",
     "check": "bun build server.ts --target=bun --outdir .bun-tmp/check"
   },
   "dependencies": {
