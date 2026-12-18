@@ -1,0 +1,9 @@
+{
+  "name": "todo-api",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "node-appwrite": "^33.0.0"
+  }
+}
+

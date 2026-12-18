@@ -1,4 +1,4 @@
-import { Client, Databases } from "node-appwrite";
+import { Client, TablesDB } from "node-appwrite";
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
@@ -18,4 +18,4 @@ const client = new Client()
   .setProject(appwriteConfig.projectId)
   .setKey(requiredEnv("APPWRITE_API_KEY"));
 
-export const databases = new Databases(client);
+export const tablesDB = new TablesDB(client);

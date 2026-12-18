@@ -297,13 +297,41 @@
 
       date.textContent = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date());
 
+      const APPWRITE_ENDPOINT = "https://sfo.cloud.appwrite.io/v1";
+      const APPWRITE_PROJECT_ID = "6b1c879000366baae68a";
+      const APPWRITE_FUNCTION_ID = "todo-api";
+      const isLocalApi = ["localhost", "127.0.0.1"].includes(location.hostname);
+
       async function api(path, options = {}) {
-        const response = await fetch(path, {
-          ...options,
-          headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        const method = options.method || "GET";
+        if (isLocalApi) {
+          const response = await fetch(path, {
+            ...options,
+            headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(payload.error || "Could not reach Appwrite.");
+          return payload;
+        }
+
+        const response = await fetch(`${APPWRITE_ENDPOINT}/functions/${APPWRITE_FUNCTION_ID}/executions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Appwrite-Project": APPWRITE_PROJECT_ID },
+          body: JSON.stringify({
+            body: options.body || "",
+            async: false,
+            path,
+            method,
+            headers: { "content-type": "application/json" },
+          }),
         });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(payload.error || "Could not reach Appwrite.");
+        const execution = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(execution.message || "Could not reach the Appwrite API function.");
+        const payload = typeof execution.responseBody === "string"
+          ? JSON.parse(execution.responseBody || "{}")
+          : execution.responseBody || {};
+        const status = Number(execution.responseStatusCode || 200);
+        if (status >= 400) throw new Error(payload.error || "Appwrite request failed.");
         return payload;
       }
 

@@ -1,5 +1,5 @@
 import { ID, Query } from "node-appwrite";
-import { appwriteConfig, databases } from "./appwrite";
+import { appwriteConfig, tablesDB } from "./appwrite";
 
 type TaskDocument = {
   $id: string;
@@ -71,34 +71,34 @@ const server = Bun.serve({
       }
 
       if (url.pathname === "/api/health" && request.method === "GET") {
-        const result = await databases.listDocuments(
-          appwriteConfig.databaseId,
-          appwriteConfig.collectionId,
-          [Query.limit(1)],
-        );
+        const result = await tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.collectionId,
+          queries: [Query.limit(1)],
+        });
         return json({
           ok: true,
           backend: "appwrite",
           databaseId: appwriteConfig.databaseId,
           collectionId: appwriteConfig.collectionId,
-          sampleCount: result.documents.length,
+          sampleCount: result.rows.length,
         });
       }
 
       if (url.pathname === "/api/tasks" && request.method === "GET") {
         const userKey = normalizeUserKey(url.searchParams.get("userKey"));
-        const result = await databases.listDocuments(
-          appwriteConfig.databaseId,
-          appwriteConfig.collectionId,
-          [
+        const result = await tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.collectionId,
+          queries: [
             Query.equal("userKey", userKey),
             Query.orderDesc("createdAt"),
             Query.limit(100),
           ],
-        );
+        });
         return json({
-          tasks: result.documents.map((document) =>
-            taskFromDocument(document as unknown as TaskDocument),
+          tasks: result.rows.map((row) =>
+            taskFromDocument(row as unknown as TaskDocument),
           ),
         });
       }
@@ -111,17 +111,17 @@ const server = Bun.serve({
           throw new HttpError(400, "Task text must be 3–120 characters.");
         }
 
-        const document = await databases.createDocument(
-          appwriteConfig.databaseId,
-          appwriteConfig.collectionId,
-          ID.unique(),
-          {
+        const document = await tablesDB.createRow({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.collectionId,
+          rowId: ID.unique(),
+          data: {
             userKey,
             text,
             done: false,
             createdAt: new Date().toISOString(),
           },
-        );
+        });
         return json({ task: taskFromDocument(document as unknown as TaskDocument) }, 201);
       }
 
@@ -131,21 +131,21 @@ const server = Bun.serve({
         if (typeof body.done !== "boolean") {
           throw new HttpError(400, "The done field must be boolean.");
         }
-        const document = await databases.updateDocument(
-          appwriteConfig.databaseId,
-          appwriteConfig.collectionId,
-          decodeURIComponent(taskMatch[1]),
-          { done: body.done },
-        );
+        const document = await tablesDB.updateRow({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.collectionId,
+          rowId: decodeURIComponent(taskMatch[1]),
+          data: { done: body.done },
+        });
         return json({ task: taskFromDocument(document as unknown as TaskDocument) });
       }
 
       if (taskMatch && request.method === "DELETE") {
-        await databases.deleteDocument(
-          appwriteConfig.databaseId,
-          appwriteConfig.collectionId,
-          decodeURIComponent(taskMatch[1]),
-        );
+        await tablesDB.deleteRow({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.collectionId,
+          rowId: decodeURIComponent(taskMatch[1]),
+        });
         return json({ ok: true });
       }
 
