@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <title>Focus — Todo list</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #1e2433;
+        --muted: #7f8798;
+        --line: #e9ebf1;
+        --card: rgba(255, 255, 255, 0.86);
+        --purple: #6b5cf6;
+        --purple-soft: #efedff;
+        --green: #32b985;
+        --shadow: 0 22px 60px rgba(46, 39, 104, 0.12);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        padding: 44px 20px 56px;
+        background:
+          radial-gradient(circle at 84% 8%, rgba(222, 216, 255, 0.78), transparent 29%),
+          radial-gradient(circle at 10% 88%, rgba(219, 251, 239, 0.7), transparent 30%),
+          #f6f7fb;
+        color: var(--ink);
+        font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      button, input { font: inherit; }
+      button { cursor: pointer; }
+
+      .shell { width: min(100%, 760px); margin: 0 auto; }
+
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 32px;
+      }
+
+      .brand { display: flex; gap: 12px; align-items: center; }
+
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 13px;
+        background: var(--purple);
+        color: white;
+        font-size: 21px;
+        box-shadow: 0 8px 18px rgba(107, 92, 246, 0.3);
+      }
+
+      .brand strong { display: block; font-size: 16px; letter-spacing: -0.01em; }
+      .brand span { display: block; color: var(--muted); font-size: 12px; }
+
+      .date {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .account-area { display: flex; align-items: center; gap: 12px; }
+      .account-name { color: var(--ink); font-size: 13px; font-weight: 750; }
+      .logout { border: 0; padding: 7px 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; }
+      .logout:hover { color: var(--purple); }
+
+      .hidden { display: none !important; }
+
+      .auth-card { max-width: 480px; margin: 42px auto 0; padding: 34px; }
+      .auth-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 20px; border-radius: 16px; background: var(--purple-soft); color: var(--purple); font-size: 23px; }
+      .auth-title { margin: 0; font-size: clamp(27px, 5vw, 36px); line-height: 1.1; letter-spacing: -0.05em; }
+      .auth-subtitle { margin: 10px 0 24px; color: var(--muted); }
+      .auth-form { display: grid; gap: 14px; }
+      .auth-form label { display: grid; gap: 7px; color: var(--ink); font-size: 12px; font-weight: 750; }
+      .auth-form input { width: 100%; border: 1px solid var(--line); border-radius: 13px; outline: none; padding: 13px 15px; background: #fbfbfd; color: var(--ink); transition: border-color .2s, box-shadow .2s; }
+      .auth-form input:focus { border-color: #b6afff; box-shadow: 0 0 0 4px var(--purple-soft); }
+      .password-wrap { position: relative; }
+      .password-wrap input { padding-right: 100px; }
+      .password-toggle { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); border: 0; padding: 4px; background: transparent; color: var(--purple); font-size: 12px; font-weight: 750; }
+      .password-toggle:hover { color: #5143d6; }
+      .auth-form .primary { min-height: 47px; margin-top: 4px; }
+      .auth-note { margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
+      .field-error { min-height: 18px; margin: 0; color: #d85f72; font-size: 12px; font-weight: 650; }
+
+      .hero { margin-bottom: 25px; }
+      .eyebrow { margin: 0 0 6px; color: var(--purple); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      h1 { margin: 0; font-size: clamp(30px, 6vw, 44px); line-height: 1.05; letter-spacing: -0.055em; }
+      .subtitle { margin: 12px 0 0; color: var(--muted); font-size: 16px; }
+
+      .card {
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.75);
+        border-radius: 24px;
+        background: var(--card);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(14px);
+      }
+
+      .add-form { display: flex; gap: 10px; padding: 20px; border-bottom: 1px solid var(--line); }
+      .input-wrap { min-width: 0; flex: 1; }
+      .add-form input {
+        min-width: 0;
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        outline: none;
+        padding: 13px 15px;
+        background: #fbfbfd;
+        color: var(--ink);
+        transition: border-color .2s, box-shadow .2s;
+      }
+      .add-form input:focus { border-color: #b6afff; box-shadow: 0 0 0 4px var(--purple-soft); }
+      .add-form input::placeholder { color: #a5a9b5; }
+      .add-form .field-error { padding: 5px 2px 0; }
+
+      .primary {
+        border: 0;
+        border-radius: 13px;
+        padding: 0 19px;
+        background: var(--purple);
+        color: white;
+        font-weight: 750;
+        transition: transform .15s, box-shadow .15s, background .15s;
+      }
+      .primary:hover { background: #5d4eed; box-shadow: 0 7px 15px rgba(107, 92, 246, .25); transform: translateY(-1px); }
+      .primary:active { transform: translateY(0); }
+
+      .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+      .filters { display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: #f4f3fb; }
+      .filter { border: 0; border-radius: 8px; padding: 7px 11px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; }
+      .filter.active { background: white; color: var(--purple); box-shadow: 0 2px 7px rgba(54, 47, 106, .1); }
+      .clear { border: 0; padding: 7px 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 650; }
+      .clear:hover { color: #de6174; }
+
+      .list { min-height: 175px; padding: 7px 20px 11px; }
+      .todo {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+        animation: enter .2s ease-out;
+      }
+      .todo:last-child { border-bottom: 0; }
+      @keyframes enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+      .check {
+        display: grid;
+        flex: 0 0 auto;
+        place-items: center;
+        width: 21px;
+        height: 21px;
+        border: 1.5px solid #c7cad5;
+        border-radius: 7px;
+        background: transparent;
+        color: transparent;
+        transition: .2s;
+      }
+      .check:hover { border-color: var(--purple); }
+      .todo.done .check { border-color: var(--green); background: var(--green); color: white; }
+      .check svg { width: 13px; height: 13px; }
+      .todo-text { min-width: 0; flex: 1; color: var(--ink); font-weight: 550; overflow-wrap: anywhere; transition: color .2s; }
+      .todo.done .todo-text { color: #adb2bf; text-decoration: line-through; }
+      .delete { border: 0; padding: 4px; background: transparent; color: #c7cad3; opacity: 0; transition: color .2s, opacity .2s; }
+      .todo:hover .delete, .delete:focus { opacity: 1; }
+      .delete:hover { color: #e66c80; }
+      .delete svg { width: 17px; height: 17px; }
+
+      .empty { display: grid; place-items: center; min-height: 165px; padding: 28px; text-align: center; color: var(--muted); }
+      .empty-icon { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 10px; border-radius: 15px; background: var(--purple-soft); color: var(--purple); font-size: 22px; }
+      .empty strong { display: block; color: var(--ink); font-size: 14px; }
+      .empty p { margin: 3px 0 0; font-size: 13px; }
+
+      .footer { display: flex; justify-content: space-between; gap: 12px; padding: 16px 20px 18px; color: var(--muted); font-size: 12px; }
+      .sync-status { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sync-status.error { color: #d85f72; }
+      .progress { display: flex; align-items: center; gap: 8px; }
+      .progress-track { width: 76px; height: 5px; overflow: hidden; border-radius: 99px; background: #e9e8f7; }
+      .progress-bar { height: 100%; border-radius: inherit; background: var(--purple); transition: width .3s ease; }
+
+      @media (max-width: 520px) {
+        body { padding: 28px 14px 40px; }
+        .topbar { margin-bottom: 27px; }
+        .date { display: none; }
+        .account-area { gap: 8px; }
+        .account-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .auth-card { margin-top: 22px; padding: 25px 20px; }
+        .add-form { padding: 14px; }
+        .add-form .primary { padding: 0 15px; }
+        .toolbar, .list, .footer { padding-left: 14px; padding-right: 14px; }
+        .clear { white-space: nowrap; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">✓</div>
+          <div><strong>Focus</strong><span>Your little list of wins</span></div>
+        </div>
+        <div class="account-area hidden" id="account-area">
+          <span class="account-name" id="account-name"></span>
+          <button class="logout" id="logout" type="button">Log out</button>
+        </div>
+        <div class="date" id="date"></div>
+      </header>
+
+      <section class="card auth-card" id="auth-screen">
+        <div class="auth-icon" aria-hidden="true">✦</div>
+        <p class="eyebrow">Your private list</p>
+        <h1 class="auth-title">Pick up where<br />you left off.</h1>
+        <p class="auth-subtitle">Log in to keep your tasks and progress saved on this device.</p>
+        <form class="auth-form" id="auth-form">
+          <label>Username<input id="username" type="text" minlength="2" maxlength="40" autocomplete="username" required /></label>
+          <label>Password
+            <div class="password-wrap">
+              <input id="password" type="password" minlength="4" maxlength="120" autocomplete="current-password" required />
+              <button class="password-toggle" id="password-toggle" type="button" aria-controls="password" aria-pressed="false">See password</button>
+            </div>
+          </label>
+          <button class="primary" id="auth-submit" type="submit">Continue</button>
+          <p class="field-error" id="auth-error" aria-live="polite"></p>
+          <p class="auth-note">New here? Your account will be created automatically on this device.</p>
+        </form>
+      </section>
+
+      <div id="app-screen" class="hidden">
+        <section class="hero">
+          <p class="eyebrow">Today</p>
+          <h1>Make space for<br />what matters.</h1>
+          <p class="subtitle">A clear mind starts with a clear list.</p>
+        </section>
+
+        <section class="card" aria-label="Todo list">
+        <form class="add-form" id="add-form">
+          <div class="input-wrap">
+            <input id="new-todo" type="text" minlength="3" maxlength="120" placeholder="What needs doing?" autocomplete="off" aria-label="New todo" />
+            <p class="field-error" id="task-error" aria-live="polite"></p>
+          </div>
+          <button class="primary" type="submit">Add task</button>
+        </form>
+
+        <div class="toolbar">
+          <div class="filters" role="group" aria-label="Filter tasks">
+            <button class="filter active" data-filter="all" type="button">All</button>
+            <button class="filter" data-filter="active" type="button">Active</button>
+            <button class="filter" data-filter="completed" type="button">Done</button>
+          </div>
+          <button class="clear" id="clear-completed" type="button">Clear completed</button>
+        </div>
+
+        <div class="list" id="todo-list"></div>
+
+        <footer class="footer">
+          <span id="remaining">0 tasks left</span>
+          <span class="sync-status" id="sync-status" aria-live="polite">Connecting to Appwrite…</span>
+          <div class="progress"><span id="progress-label">0% complete</span><div class="progress-track"><div class="progress-bar" id="progress-bar" style="width: 0%"></div></div></div>
+        </footer>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const USERS_KEY = "focus-users";
+      const SESSION_KEY = "focus-session";
+      let currentUser = null;
+      let todos = [];
+      let filter = "all";
+
+      const authScreen = document.querySelector("#auth-screen");
+      const appScreen = document.querySelector("#app-screen");
+      const authForm = document.querySelector("#auth-form");
+      const usernameInput = document.querySelector("#username");
+      const passwordInput = document.querySelector("#password");
+      const passwordToggle = document.querySelector("#password-toggle");
+      const authError = document.querySelector("#auth-error");
+      const accountArea = document.querySelector("#account-area");
+      const accountName = document.querySelector("#account-name");
+      const taskError = document.querySelector("#task-error");
+      const list = document.querySelector("#todo-list");
+      const form = document.querySelector("#add-form");
+      const input = document.querySelector("#new-todo");
+      const remaining = document.querySelector("#remaining");
+      const progressLabel = document.querySelector("#progress-label");
+      const progressBar = document.querySelector("#progress-bar");
+      const syncStatus = document.querySelector("#sync-status");
+      const date = document.querySelector("#date");
+
+      date.textContent = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date());
+
+      async function api(path, options = {}) {
+        const response = await fetch(path, {
+          ...options,
+          headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Could not reach Appwrite.");
+        return payload;
+      }
+
+      function setSyncStatus(message, isError = false) {
+        syncStatus.textContent = message;
+        syncStatus.classList.toggle("error", isError);
+      }
+
+      function readUsers() {
+        return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+      }
+
+      async function readTasks() {
+        const result = await api(`/api/tasks?userKey=${encodeURIComponent(currentUser)}`);
+        return result.tasks;
+      }
+
+      async function hashPassword(password) {
+        const data = new TextEncoder().encode(password);
+        const digest = await crypto.subtle.digest("SHA-256", data);
+        return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      }
+
+      async function showApp(user) {
+        currentUser = user;
+        todos = [];
+        localStorage.setItem(SESSION_KEY, currentUser);
+        accountName.textContent = currentUser;
+        authScreen.classList.add("hidden");
+        appScreen.classList.remove("hidden");
+        accountArea.classList.remove("hidden");
+        render();
+        setSyncStatus("Loading from Appwrite…");
+        try {
+          todos = await readTasks();
+          setSyncStatus("Saved to Appwrite");
+          render();
+        } catch (error) {
+          setSyncStatus(error.message, true);
+        }
+        input.focus();
+      }
+
+      function showAuth() {
+        currentUser = null;
+        todos = [];
+        localStorage.removeItem(SESSION_KEY);
+        authScreen.classList.remove("hidden");
+        appScreen.classList.add("hidden");
+        accountArea.classList.add("hidden");
+        setSyncStatus("Connecting to Appwrite…");
+        authError.textContent = "";
+        passwordInput.value = "";
+        passwordInput.type = "password";
+        passwordToggle.textContent = "See password";
+        passwordToggle.setAttribute("aria-pressed", "false");
+        usernameInput.focus();
+      }
+
+      function visibleTodos() {
+        if (filter === "active") return todos.filter((todo) => !todo.done);
+        if (filter === "completed") return todos.filter((todo) => todo.done);
+        return todos;
+      }
+
+      function icon(name) {
+        const icons = {
+          check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>',
+          trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+        };
+        return icons[name];
+      }
+
+      function render() {
+        const visible = visibleTodos();
+        if (!visible.length) {
+          const message = filter === "completed" ? "No completed tasks yet" : filter === "active" ? "You’re all caught up" : "Your list is ready";
+          const hint = filter === "all" ? "Add one small thing and get moving." : "Try another view or add a new task.";
+          list.innerHTML = `<div class="empty"><div><div class="empty-icon">✦</div><strong>${message}</strong><p>${hint}</p></div></div>`;
+        } else {
+          list.innerHTML = visible.map((todo) => `
+            <div class="todo ${todo.done ? "done" : ""}" data-id="${todo.id}">
+              <button class="check" type="button" aria-label="${todo.done ? "Mark as active" : "Mark as complete"}">${todo.done ? icon("check") : ""}</button>
+              <span class="todo-text">${escapeHtml(todo.text)}</span>
+              <button class="delete" type="button" aria-label="Delete task">${icon("trash")}</button>
+            </div>`).join("");
+        }
+
+        const complete = todos.filter((todo) => todo.done).length;
+        const left = todos.length - complete;
+        const percent = todos.length ? Math.round((complete / todos.length) * 100) : 0;
+        remaining.textContent = `${left} task${left === 1 ? "" : "s"} left`;
+        progressLabel.textContent = `${percent}% complete`;
+        progressBar.style.width = `${percent}%`;
+        document.querySelectorAll(".filter").forEach((button) => button.classList.toggle("active", button.dataset.filter === filter));
+      }
+
+      function escapeHtml(value) {
+        return value.replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[character]));
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const text = input.value.trim();
+        const letterCount = (text.match(/\p{L}/gu) || []).length;
+        if (letterCount < 3) {
+          taskError.textContent = "Tasks need at least 3 letters.";
+          input.focus();
+          return;
+        }
+        taskError.textContent = "";
+        const submitButton = form.querySelector(".primary");
+        submitButton.disabled = true;
+        try {
+          const result = await api("/api/tasks", {
+            method: "POST",
+            body: JSON.stringify({ userKey: currentUser, text }),
+          });
+          todos.unshift(result.task);
+          input.value = "";
+          setSyncStatus("Saved to Appwrite");
+          render();
+          input.focus();
+        } catch (error) {
+          taskError.textContent = error.message;
+          setSyncStatus("Appwrite sync failed", true);
+        } finally {
+          submitButton.disabled = false;
+        }
+      });
+
+      list.addEventListener("click", async (event) => {
+        const item = event.target.closest(".todo");
+        if (!item) return;
+        const id = item.dataset.id;
+        const todo = todos.find((candidate) => candidate.id === id);
+        if (!todo) return;
+        const checkButton = event.target.closest(".check");
+        const deleteButton = event.target.closest(".delete");
+        if (checkButton) {
+          checkButton.disabled = true;
+          try {
+            const result = await api(`/api/tasks/${encodeURIComponent(id)}`, {
+              method: "PATCH",
+              body: JSON.stringify({ done: !todo.done }),
+            });
+            todos = todos.map((candidate) => candidate.id === id ? result.task : candidate);
+            setSyncStatus("Saved to Appwrite");
+            render();
+          } catch (error) {
+            setSyncStatus("Appwrite sync failed", true);
+          } finally {
+            checkButton.disabled = false;
+          }
+        } else if (deleteButton) {
+          deleteButton.disabled = true;
+          try {
+            await api(`/api/tasks/${encodeURIComponent(id)}`, { method: "DELETE" });
+            todos = todos.filter((candidate) => candidate.id !== id);
+            setSyncStatus("Saved to Appwrite");
+            render();
+          } catch (error) {
+            setSyncStatus("Appwrite sync failed", true);
+            deleteButton.disabled = false;
+          }
+        }
+      });
+
+      document.querySelectorAll(".filter").forEach((button) => button.addEventListener("click", () => {
+        filter = button.dataset.filter;
+        render();
+      }));
+
+      document.querySelector("#clear-completed").addEventListener("click", async (event) => {
+        const completed = todos.filter((todo) => todo.done);
+        const clearButton = event.currentTarget;
+        clearButton.disabled = true;
+        try {
+          await Promise.all(completed.map((todo) => api(`/api/tasks/${encodeURIComponent(todo.id)}`, { method: "DELETE" })));
+          todos = todos.filter((todo) => !todo.done);
+          setSyncStatus("Saved to Appwrite");
+          render();
+        } catch (error) {
+          setSyncStatus("Appwrite sync failed", true);
+        } finally {
+          clearButton.disabled = false;
+        }
+      });
+
+      input.addEventListener("input", () => { taskError.textContent = ""; });
+
+      passwordToggle.addEventListener("click", () => {
+        const shouldShow = passwordInput.type === "password";
+        passwordInput.type = shouldShow ? "text" : "password";
+        passwordToggle.textContent = shouldShow ? "Hide password" : "See password";
+        passwordToggle.setAttribute("aria-pressed", String(shouldShow));
+      });
+
+      authForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        authError.textContent = "";
+        const username = usernameInput.value.trim();
+        const usernameKey = username.toLowerCase();
+        const password = passwordInput.value;
+        const users = readUsers();
+        const passwordHash = await hashPassword(password);
+        const existing = users[usernameKey];
+
+        if (existing && existing.passwordHash !== passwordHash) {
+          authError.textContent = "That password doesn’t match this username.";
+          passwordInput.focus();
+          return;
+        }
+
+        if (!existing) {
+          users[usernameKey] = { displayName: username, passwordHash };
+          localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        }
+        await showApp(existing?.displayName || username);
+      });
+
+      document.querySelector("#logout").addEventListener("click", showAuth);
+
+      const savedSession = localStorage.getItem(SESSION_KEY);
+      const savedUsers = readUsers();
+      const savedUserKey = savedSession?.toLowerCase();
+      if (savedSession && savedUsers[savedUserKey]) void showApp(savedUsers[savedUserKey].displayName);
+      else showAuth();
+    </script>
+  </body>
+</html>

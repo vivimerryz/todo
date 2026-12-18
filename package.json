@@ -1,0 +1,18 @@
+{
+  "name": "bun-todo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --env-file=.env.local --watch server.ts",
+    "start": "bun --env-file=.env.local server.ts",
+    "check": "bun build server.ts --target=bun --outdir .bun-tmp/check"
+  },
+  "dependencies": {
+    "node-appwrite": "^33.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.12"
+  }
+}
