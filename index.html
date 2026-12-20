@@ -300,7 +300,11 @@
       const APPWRITE_ENDPOINT = "https://sfo.cloud.appwrite.io/v1";
       const APPWRITE_PROJECT_ID = "6b1c879000366baae68a";
       const APPWRITE_FUNCTION_ID = "todo-api";
-      const isLocalApi = ["localhost", "127.0.0.1"].includes(location.hostname);
+      // Only the Bun server exposes the local /api/* routes. Static previews
+      // (including VS Code Live Server) must use the Appwrite Function.
+      const isLocalApi =
+        ["localhost", "127.0.0.1"].includes(location.hostname) &&
+        ["3000", "3123"].includes(location.port);
 
       async function api(path, options = {}) {
         const method = options.method || "GET";
